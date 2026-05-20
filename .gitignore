@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+
+logs/
+data/*.csv
+
+*.pkl
+models/*.pkl
+models/*.png
+models/*.csv
+models/*.json
+
+.env
+src/dingtalk_config.py
+src/llm_config.py
