@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>振动智能判断</title>
+    <style>
+        :root {
+            --ink: #102033;
+            --muted: #64748b;
+            --panel: #ffffff;
+            --bg: #f4f7fb;
+            --blue: #2563eb;
+            --blue-soft: #dbeafe;
+            --green: #16a34a;
+            --green-soft: #dcfce7;
+            --yellow: #ca8a04;
+            --yellow-soft: #fef3c7;
+            --red: #dc2626;
+            --red-soft: #fee2e2;
+            --line: #dbe3ee;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
+        }
+
+        .header {
+            background: #152238;
+            color: white;
+            padding: 18px 42px;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 0;
+        }
+
+        .header p {
+            margin: 8px 0 0;
+            color: #cbd5e1;
+        }
+
+        .nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav a {
+            display: inline-block;
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 8px;
+            padding: 8px 14px;
+            white-space: nowrap;
+        }
+
+        .nav a.active {
+            background: white;
+            color: #152238;
+        }
+
+        .device-switch {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .device-button {
+            margin: 0;
+            padding: 5px 9px;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #102033;
+            font-size: 13px;
+        }
+
+        .device-button.active {
+            background: var(--blue);
+            color: white;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            padding: 16px 42px 0;
+        }
+
+        .summary-card {
+            background: var(--panel);
+            border-radius: 8px;
+            padding: 12px 14px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+            min-height: 72px;
+            border: 1px solid rgba(219, 227, 238, 0.8);
+        }
+
+        .summary-card .label,
+        .name {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .summary-card .value,
+        .value {
+            color: #0f172a;
+            font-size: 21px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .summary-card.normal { background: var(--green-soft); border-color: #86efac; }
+        .summary-card.warning { background: var(--yellow-soft); border-color: #fde68a; }
+        .summary-card.fault { background: var(--red-soft); border-color: #fecaca; }
+
+        .summary-card .sub-value {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: minmax(0, 1.38fr) minmax(360px, 0.62fr);
+            gap: 16px;
+            padding: 16px 42px 26px;
+        }
+
+        .card {
+            background: var(--panel);
+            border-radius: 8px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            border: 1px solid rgba(219, 227, 238, 0.72);
+        }
+
+        .card.normal {
+            border-left: 5px solid var(--green);
+            background: linear-gradient(90deg, rgba(220, 252, 231, 0.75), #ffffff 34%);
+        }
+
+        .card.warning {
+            border-left: 5px solid var(--yellow);
+            background: linear-gradient(90deg, rgba(254, 243, 199, 0.75), #ffffff 34%);
+        }
+
+        .card.fault {
+            border-left: 5px solid var(--red);
+            background: linear-gradient(90deg, rgba(254, 226, 226, 0.82), #ffffff 34%);
+        }
+
+        .card h2 {
+            margin: 0 0 12px;
+            font-size: 21px;
+        }
+
+        .hint {
+            color: var(--muted);
+            line-height: 1.6;
+            margin: 0 0 12px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 230px;
+            resize: vertical;
+            font-size: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-family: Consolas, "Microsoft YaHei", monospace;
+        }
+
+        button {
+            background: var(--blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 15px;
+            cursor: pointer;
+            margin: 8px 8px 0 0;
+        }
+
+        button:hover { background: #1d4ed8; }
+
+        button.secondary {
+            background: #475569;
+        }
+
+        button.secondary:hover { background: #334155; }
+
+        .status {
+            font-size: 32px;
+            font-weight: 900;
+            margin: 10px 0 14px;
+        }
+
+        .normal-text { color: var(--green); }
+        .warning-text { color: var(--yellow); }
+        .fault-text { color: var(--red); }
+
+        .tag {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .full { grid-column: 1 / 3; }
+
+        .debug-only {
+            display: none;
+        }
+
+        body.debug-mode .debug-only {
+            display: block;
+        }
+
+        .chart-card {
+            min-height: 0;
+        }
+
+        .chart-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 16px;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+
+        .chart-tools,
+        .limit-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .limit-tools {
+            margin-top: 8px;
+        }
+
+        .metric-button,
+        .limit-button {
+            margin: 0;
+            background: #e2e8f0;
+            color: #102033;
+            padding: 8px 12px;
+        }
+
+        .metric-button.active,
+        .limit-button.active {
+            background: var(--blue);
+            color: white;
+        }
+
+        .chart-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 9px;
+            margin: 10px 0;
+        }
+
+        .stat-box {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 9px 11px;
+            min-height: 62px;
+        }
+
+        .chart-shell {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 10px;
+            background: #fbfdff;
+            position: relative;
+            cursor: crosshair;
+            overflow: hidden;
+            height: 300px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .chart-tooltip {
+            position: absolute;
+            z-index: 20;
+            min-width: 210px;
+            max-width: 280px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.94);
+            color: white;
+            font-size: 12px;
+            line-height: 1.55;
+            pointer-events: none;
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+        }
+
+        .chart-tooltip.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chart-tooltip strong {
+            font-size: 13px;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .interaction-hint {
+            color: var(--muted);
+            font-size: 13px;
+            margin-left: 4px;
+        }
+
+        .lock-panel {
+            display: none;
+            margin-top: 10px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            background: #f8fbff;
+            padding: 12px;
+        }
+
+        .lock-panel.active {
+            display: block;
+            border-style: solid;
+            border-color: #93c5fd;
+            background: #eff6ff;
+        }
+
+        .lock-title {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .lock-feature-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .lock-feature {
+            background: white;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .lock-feature .name {
+            font-size: 12px;
+        }
+
+        .lock-feature .value {
+            font-size: 16px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .feature {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 8px;
+            min-height: 76px;
+        }
+
+        .detail-layout {
+            grid-column: 1 / 3;
+            display: grid;
+            grid-template-columns: minmax(0, 1.42fr) minmax(350px, 0.58fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .feature-panel .feature-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .feature-panel .feature {
+            min-height: 68px;
+            padding: 10px;
+        }
+
+        .report p {
+            line-height: 1.75;
+            color: #334155;
+        }
+
+        .report-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 176px;
+            border: 1px dashed var(--line);
+            border-radius: 8px;
+            color: var(--muted);
+            background: #f8fafc;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .report-empty[hidden] {
+            display: none;
+        }
+
+        .report-content[hidden] {
+            display: none;
+        }
+
+        .report-row {
+            display: grid;
+            grid-template-columns: 92px minmax(0, 1fr);
+            gap: 14px;
+            padding: 11px 0;
+            border-bottom: 1px solid #eef2f7;
+            color: #334155;
+            line-height: 1.65;
+        }
+
+        .report-row:last-child {
+            border-bottom: 0;
+        }
+
+        .report-label {
+            font-weight: 700;
+            color: #102033;
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .prob-row {
+            margin: 8px 0;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            color: #334155;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .prob-track {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .prob-fill {
+            height: 100%;
+            background: var(--blue);
+            width: 0%;
+        }
+
+    .alert-timeline {
+        position: relative;
+        display: grid;
+        gap: 10px;
+        padding-left: 8px;
+        padding-right: 8px;
+        max-height: 214px;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+    }
+
+    .alert-timeline::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .alert-timeline::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .alert-timeline::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+    }
+
+        .alert-timeline::before {
+            content: "";
+            position: absolute;
+            left: 13px;
+            top: 6px;
+            bottom: 6px;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .timeline-item {
+            position: relative;
+            display: grid;
+            gap: 4px;
+            padding-left: 26px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: 0;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--blue);
+            border: 3px solid white;
+            box-shadow: 0 0 0 1px #bfdbfe;
+        }
+
+        .timeline-item.severe .timeline-dot {
+            background: var(--red);
+            box-shadow: 0 0 0 1px #fecaca;
+        }
+
+        .timeline-item.mild .timeline-dot {
+            background: var(--yellow);
+            box-shadow: 0 0 0 1px #fde68a;
+        }
+
+        .timeline-item.communication .timeline-dot {
+            background: #0284c7;
+            box-shadow: 0 0 0 1px #bae6fd;
+        }
+
+        .timeline-item.mode .timeline-dot {
+            background: #7c3aed;
+            box-shadow: 0 0 0 1px #ddd6fe;
+        }
+
+        .timeline-item.recovery .timeline-dot {
+            background: var(--green);
+            box-shadow: 0 0 0 1px #bbf7d0;
+        }
+
+        .timeline-main {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .timeline-sub {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .timeline-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .mini-badge {
+            display: inline-block;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 12px;
+        }
+
+        .mini-badge.ok {
+            background: var(--green-soft);
+            color: #166534;
+        }
+
+        .mini-badge.warn {
+            background: var(--yellow-soft);
+            color: #92400e;
+        }
+
+        .empty-row,
+        .empty-timeline {
+            color: var(--muted);
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        @media (max-width: 1180px) {
+            .container,
+            .summary-strip {
+                padding-left: 24px;
+                padding-right: 24px;
+            }
+
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .full,
+            .detail-layout { grid-column: auto; }
+
+            .detail-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .header {
+                padding: 18px 20px;
+            }
+
+            .header-row,
+            .chart-header {
+                display: block;
+            }
+
+            .nav {
+                margin-top: 14px;
+            }
+
+            .summary-strip {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                padding: 14px 18px 0;
+            }
+
+            .container {
+                padding: 14px 18px 22px;
+            }
+
+            .chart-tools,
+            .limit-tools {
+                justify-content: flex-start;
+                margin-top: 10px;
+            }
+
+            .chart-stats,
+            .feature-grid,
+            .lock-feature-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .feature-panel .feature-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .report-row {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+
+            .chart-shell {
+                height: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-row">
+            <div>
+                <h1>振动智能判断</h1>
+                <p>实时展示 512 点窗口特征趋势，并输出模型诊断、专家报告和告警状态。</p>
+            </div>
+            <div class="nav">
+                <a href="/">采集页面</a>
+                <a class="active" href="/diagnosis">判断页面</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-strip">
+        <div class="summary-card" id="summaryStateCard">
+            <div class="label">当前状态</div>
+            <div class="value" id="summaryState">等待诊断</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">设备类型</div>
+            <div class="value" id="summaryDevice">--</div>
+            <div class="device-switch" id="deviceSwitch"></div>
+        </div>
+        <div class="summary-card" id="summaryHardwareCard">
+            <div class="label">硬件通信</div>
+            <div class="value" id="summaryHardware">未连接</div>
+            <div class="sub-value" id="summaryHardwareDetail">等待上传</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">当前 RMS</div>
+            <div class="value" id="summaryRms">--</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">当前峭度</div>
+            <div class="value" id="summaryKurtosis">--</div>
+        </div>
+        <div class="summary-card">
+            <div class="label">最近更新时间</div>
+            <div class="value" id="summaryTime">--</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card chart-card">
+            <div class="chart-header">
+                <div>
+                    <h2>实时振动趋势</h2>
+                    <p class="hint" id="windowHint">每个点代表一个 512 点窗口的统计特征。当前显示最近 120 个窗口。</p>
+                    <p>
+                        <span class="tag" id="chartStatus">实时更新中</span>
+                        <span class="tag" id="chartSource">数据源：--</span>
+                    </p>
+                </div>
+                <div>
+                    <div class="chart-tools" id="metricButtons"></div>
+                    <div class="limit-tools" id="limitButtons"></div>
+                </div>
+            </div>
+
+            <div class="chart-stats">
+                <div class="stat-box">
+                    <div class="name">当前值</div>
+                    <div class="value" id="chartCurrent">--</div>
+                </div>
+                <div class="stat-box">
+                    <div class="name">最大值</div>
+                    <div class="value" id="chartMax">--</div>
+                </div>
+                <div class="stat-box">
+                    <div class="name">最小值</div>
+                    <div class="value" id="chartMin">--</div>
+                </div>
+                <div class="stat-box">
+                    <div class="name">平均值</div>
+                    <div class="value" id="chartAvg">--</div>
+                </div>
+            </div>
+
+            <div class="chart-shell" id="chartShell">
+                <canvas id="trendCanvas"></canvas>
+                <div class="chart-tooltip" id="chartTooltip"></div>
+            </div>
+            <div class="chart-actions">
+                <button class="secondary" id="pauseButton" onclick="toggleRealtime()">暂停刷新</button>
+                <button class="secondary" id="clearLockButton" onclick="clearLockedPoint()" hidden>取消锁定</button>
+                <span class="interaction-hint">悬停查看窗口数据，点击曲线锁定详情</span>
+            </div>
+            <div class="lock-panel" id="lockedPointPanel" hidden>
+                <div class="lock-title">
+                    <span id="lockedPointTitle"></span>
+                    <span id="lockedPointMeta"></span>
+                </div>
+                <div class="lock-feature-grid" id="lockedFeatureGrid"></div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="card" id="diagnosisCard">
+                <h2>智能诊断结果</h2>
+                <div id="faultName" class="status">等待诊断</div>
+                <p>
+                    <span class="tag" id="confidence">置信度：--</span>
+                    <span class="tag" id="risk">风险等级：--</span>
+                </p>
+                <p><span class="tag" id="deviceType">设备类型：--</span></p>
+                <p>
+                    <span class="tag" id="state">状态：--</span>
+                    <span class="tag" id="action">处理等级：--</span>
+                </p>
+                <p><span class="tag" id="dingtalk">钉钉告警：--</span></p>
+                <p>
+                    <span class="tag" id="alertEvent">本次告警：--</span>
+                    <span class="tag" id="llmStatus">大模型：--</span>
+                </p>
+                <p><span class="tag" id="alertReason">触发原因：--</span></p>
+                <p><span class="tag" id="sequenceProgress">当前采样：--</span></p>
+            </div>
+
+            <div class="card">
+                <h2>最近系统事件</h2>
+                <div class="alert-timeline" id="alertEventsBody">
+                    <div class="empty-timeline">暂无系统事件</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Top3 分类概率</h2>
+                <div id="top3">--</div>
+            </div>
+        </div>
+
+        <div class="card debug-only full" id="manualPredictCard">
+            <h2>输入振动特征</h2>
+            <p class="hint">调试模式：模拟硬件向 <strong>/predict</strong> 发送 JSON。</p>
+            <textarea id="jsonInput">{
+  "max": 0.1200,
+  "min": -0.1000,
+  "mean": 0.0100,
+  "sd": 0.0300,
+  "rms": 0.0400,
+  "skewness": 0.1500,
+  "kurtosis": 3.2000,
+  "crest": 2.8000,
+  "form": 1.4000
+}</textarea>
+            <button onclick="sendPredict()">开始诊断</button>
+        </div>
+
+        <div class="detail-layout">
+            <div class="card report">
+                <h2>专家诊断报告</h2>
+                <div class="report-empty" id="reportEmpty">等待硬件上传有效数据后生成诊断报告</div>
+                <div class="report-content" id="reportContent" hidden>
+                    <div class="report-row"><span class="report-label">诊断结论</span><span id="diagnosis">--</span></div>
+                    <div class="report-row"><span class="report-label">特征依据</span><span id="featureExplanation">--</span></div>
+                    <div class="report-row"><span class="report-label">趋势判断</span><span id="trendAnalysis">--</span></div>
+                    <div class="report-row"><span class="report-label">置信度</span><span id="confidenceExplanation">--</span></div>
+                    <div class="report-row"><span class="report-label">处置建议</span><span id="suggestion">--</span></div>
+                    <div class="report-row"><span class="report-label">复核建议</span><span id="reviewAdvice">--</span></div>
+                    <div class="report-row"><span class="report-label">报告来源</span><span id="reportSource">--</span></div>
+                </div>
+            </div>
+
+            <div class="card feature-panel" id="featureValuesCard">
+                <h2>实时特征值</h2>
+                <p class="hint">当前窗口的九项时域特征</p>
+                <div class="feature-grid" id="featureGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const metricOptions = [
+            { key: "rms", label: "RMS" },
+            { key: "sd", label: "标准差" },
+            { key: "kurtosis", label: "峭度" },
+            { key: "crest", label: "峰值因子" },
+            { key: "skewness", label: "偏度" }
+        ];
+        const limitOptions = [60, 120, 300];
+
+        let selectedMetric = "rms";
+        let selectedWindowLimit = 120;
+        let realtimePaused = false;
+        let realtimePoints = [];
+        let latestResultKey = "";
+        let latestPendingKey = "";
+        let lastConfirmedResult = null;
+        let selectedDeviceType = "motor";
+        let availableDeviceTypes = {};
+        let hoverPoints = [];
+        let hoveredPoint = null;
+        let lockedPoint = null;
+        let chartInteractionInitialized = false;
+
+        const featureFields = ["max", "min", "mean", "sd", "rms", "skewness", "kurtosis", "crest", "form"];
+        const chartSize = { width: 0, height: 0, ratio: 1 };
+
+        function initDisplayMode() {
+            const debugMode = new URLSearchParams(window.location.search).get("debug") === "1";
+            document.body.classList.toggle("debug-mode", debugMode);
+        }
+
+        function resetDiagnosisForDevice(deviceName) {
+            lastConfirmedResult = null;
+            latestResultKey = "";
+            latestPendingKey = "";
+            document.getElementById("summaryState").innerText = "等待诊断";
+            document.getElementById("summaryStateCard").className = "summary-card";
+            document.getElementById("summaryDevice").innerText = deviceName || "--";
+            document.getElementById("faultName").innerText = "等待诊断";
+            document.getElementById("faultName").className = "status";
+            document.getElementById("diagnosisCard").className = "card";
+            document.getElementById("deviceType").innerText = "设备类型：" + (deviceName || "--");
+            document.getElementById("confidence").innerText = "置信度：--";
+            document.getElementById("risk").innerText = "风险等级：--";
+            document.getElementById("state").innerText = "状态：--";
+            document.getElementById("action").innerText = "处理等级：--";
+            document.getElementById("dingtalk").innerText = "钉钉告警：--";
+            document.getElementById("alertEvent").innerText = "本次告警：--";
+            document.getElementById("llmStatus").innerText = "大模型：--";
+            document.getElementById("alertReason").innerText = "触发原因：--";
+            document.getElementById("sequenceProgress").innerText = "当前采样：--";
+            document.getElementById("reportEmpty").hidden = false;
+            document.getElementById("reportContent").hidden = true;
+            document.getElementById("top3").innerHTML = "--";
+        }
+
+        function renderDeviceSwitch() {
+            const switchEl = document.getElementById("deviceSwitch");
+            switchEl.innerHTML = "";
+            Object.entries(availableDeviceTypes).forEach(([type, info]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "device-button" + (type === selectedDeviceType ? " active" : "");
+                button.innerText = info.name || type;
+                button.onclick = () => setDeviceType(type);
+                switchEl.appendChild(button);
+            });
+        }
+
+        async function fetchDeviceType() {
+            try {
+                const response = await fetch("/device/type");
+                const res = await response.json();
+                if (!res.success) return;
+                selectedDeviceType = res.device_type || selectedDeviceType;
+                availableDeviceTypes = res.device_types || availableDeviceTypes;
+                document.getElementById("summaryDevice").innerText = res.device_name || "--";
+                document.getElementById("deviceType").innerText = "设备类型：" + (res.device_name || "--");
+                renderDeviceSwitch();
+            } catch (error) {
+                // 设备类型选择失败时保持当前页面显示。
+            }
+        }
+
+        async function setDeviceType(deviceType) {
+            if (deviceType === selectedDeviceType) return;
+            const response = await fetch("/device/type", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({device_type: deviceType})
+            });
+            const res = await response.json();
+            if (!res.success) {
+                alert("设备类型切换失败：" + (res.error || "未知错误"));
+                return;
+            }
+            selectedDeviceType = res.device_type;
+            resetDiagnosisForDevice(res.device_name);
+            renderDeviceSwitch();
+            fetchHardwareStatus();
+            fetchAlertEvents();
+        }
+
+        function renderFeatureValues(features = {}) {
+            const grid = document.getElementById("featureGrid");
+            grid.innerHTML = "";
+            featureFields.forEach(field => {
+                const div = document.createElement("div");
+                div.className = "feature";
+                div.innerHTML = `<div class="name">${field}</div><div class="value">${formatNumber(features[field])}</div>`;
+                grid.appendChild(div);
+            });
+        }
+
+        function formatTimeOnly(timestamp) {
+            if (!timestamp) return "--";
+            const parts = String(timestamp).split(" ");
+            return parts.length > 1 ? parts[1] : timestamp;
+        }
+
+        function formatNumber(value) {
+            if (value === undefined || value === null || Number.isNaN(Number(value))) {
+                return "--";
+            }
+            return Number(value).toFixed(4);
+        }
+
+        function formatRelativeDuration(seconds) {
+            const value = Number(seconds);
+            if (!Number.isFinite(value) || value < 0) return "暂无上传";
+            if (value < 60) return `${Math.round(value)}秒前`;
+            if (value < 3600) return `${Math.max(1, Math.floor(value / 60))}分钟前`;
+            if (value < 86400) {
+                const hours = Math.max(1, Math.round(value / 3600));
+                return hours >= 24 ? "1天前" : `${hours}小时前`;
+            }
+            return `${Math.max(1, Math.round(value / 86400))}天前`;
+        }
+
+        function drawSafeLabel(ctx, text, x, y, options = {}) {
+            const bounds = options.bounds || {
+                left: 0,
+                top: 0,
+                right: chartSize.width,
+                bottom: chartSize.height,
+            };
+            const padding = options.padding ?? 4;
+            const lineHeight = options.lineHeight ?? 16;
+            const align = options.align || "left";
+            const previousAlign = ctx.textAlign;
+            const previousBaseline = ctx.textBaseline;
+            const previousFont = ctx.font;
+            const previousFillStyle = ctx.fillStyle;
+
+            if (options.font) ctx.font = options.font;
+            if (options.fillStyle) ctx.fillStyle = options.fillStyle;
+
+            const textWidth = ctx.measureText(text).width;
+            let drawX = x;
+            if (align === "right") drawX = x - textWidth;
+            if (align === "center") drawX = x - textWidth / 2;
+
+            drawX = Math.min(Math.max(drawX, bounds.left + padding), bounds.right - textWidth - padding);
+            let drawY = Math.min(Math.max(y, bounds.top + lineHeight), bounds.bottom - padding);
+
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+            ctx.fillText(text, drawX, drawY);
+
+            ctx.textAlign = previousAlign;
+            ctx.textBaseline = previousBaseline;
+            ctx.font = previousFont;
+            ctx.fillStyle = previousFillStyle;
+        }
+
+        function drawChartLegend(ctx, stats) {
+            const items = [
+                { label: `均值 ${stats.avg.toFixed(4)}`, color: "#94a3b8", dashed: true },
+                { label: "±1σ 波动带", color: "rgba(147, 197, 253, 0.55)", dashed: false },
+            ];
+            const boxWidth = 148;
+            const boxHeight = 52;
+            const x = Math.max(stats.padding.left + 10, stats.width - stats.padding.right - boxWidth - 8);
+            const y = stats.padding.top + 8;
+
+            ctx.save();
+            ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+            ctx.strokeStyle = "rgba(203, 213, 225, 0.9)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(x, y, boxWidth, boxHeight, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.font = "12px Microsoft YaHei";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            items.forEach((item, index) => {
+                const rowY = y + 17 + index * 20;
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = item.dashed ? 1.5 : 6;
+                ctx.setLineDash(item.dashed ? [6, 5] : []);
+                ctx.beginPath();
+                ctx.moveTo(x + 12, rowY);
+                ctx.lineTo(x + 36, rowY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#475569";
+                ctx.fillText(item.label, x + 44, rowY);
+            });
+            ctx.restore();
+        }
+
+        function getMetricLabel(metricKey = selectedMetric) {
+            return metricOptions.find(item => item.key === metricKey)?.label || metricKey;
+        }
+
+        function getPointStatus(point) {
+            return point?.fault || point?.label || point?.state_text || point?.state || "--";
+        }
+
+        function getPointDevice(point) {
+            return point?.device_name || point?.device_type || "--";
+        }
+
+        function resizeTrendCanvas() {
+            const canvas = document.getElementById("trendCanvas");
+            const shell = document.getElementById("chartShell");
+            if (!canvas || !shell) return chartSize;
+
+            const shellRect = shell.getBoundingClientRect();
+            const style = window.getComputedStyle(shell);
+            const paddingX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+            const paddingY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+            const cssWidth = Math.max(320, shellRect.width - paddingX);
+            const cssHeight = Math.max(220, shellRect.height - paddingY);
+            const ratio = Math.max(1, window.devicePixelRatio || 1);
+            const pixelWidth = Math.round(cssWidth * ratio);
+            const pixelHeight = Math.round(cssHeight * ratio);
+
+            if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+                canvas.width = pixelWidth;
+                canvas.height = pixelHeight;
+            }
+            canvas.style.width = `${cssWidth}px`;
+            canvas.style.height = `${cssHeight}px`;
+
+            chartSize.width = cssWidth;
+            chartSize.height = cssHeight;
+            chartSize.ratio = ratio;
+            return chartSize;
+        }
+
+        function getCanvasMousePosition(event) {
+            const canvas = document.getElementById("trendCanvas");
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top,
+                cssX: event.clientX - rect.left,
+                cssY: event.clientY - rect.top,
+            };
+        }
+
+        function findNearestHoverPoint(mouse) {
+            if (!hoverPoints.length) return null;
+            let nearest = null;
+            let bestDistance = Infinity;
+            hoverPoints.forEach(point => {
+                const dx = point.x - mouse.x;
+                const dy = point.y - mouse.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const xDistance = Math.abs(dx);
+                if ((distance < bestDistance && xDistance < 34) || xDistance < 8) {
+                    nearest = point;
+                    bestDistance = distance;
+                }
+            });
+            return bestDistance <= 46 ? nearest : null;
+        }
+
+        function positionTooltip(event, point) {
+            const tooltip = document.getElementById("chartTooltip");
+            const shell = document.getElementById("chartShell");
+            if (!point) {
+                tooltip.classList.remove("show");
+                return;
+            }
+
+            tooltip.innerHTML = `
+                <strong>${getMetricLabel()}：${formatNumber(point.value)}</strong><br>
+                时间：${point.raw.timestamp || "--"}<br>
+                窗口：${point.index + 1} / ${selectedWindowLimit}<br>
+                设备：${getPointDevice(point.raw)}<br>
+                状态：${getPointStatus(point.raw)}${point.isAnomaly ? "<br>提示：异常峰值点" : ""}
+            `;
+
+            const shellRect = shell.getBoundingClientRect();
+            const tooltipWidth = 230;
+            const tooltipHeight = 126;
+            let left = event.clientX - shellRect.left + 16;
+            let top = event.clientY - shellRect.top - 14;
+            if (left + tooltipWidth > shellRect.width) {
+                left = event.clientX - shellRect.left - tooltipWidth - 16;
+            }
+            if (top + tooltipHeight > shellRect.height) {
+                top = shellRect.height - tooltipHeight - 8;
+            }
+            if (top < 8) top = 8;
+
+            tooltip.style.left = `${Math.max(8, left)}px`;
+            tooltip.style.top = `${top}px`;
+            tooltip.classList.add("show");
+        }
+
+        function hideChartTooltip() {
+            if (lockedPoint) return;
+            hoveredPoint = null;
+            document.getElementById("chartTooltip").classList.remove("show");
+            drawTrendChart();
+        }
+
+        function handleChartMouseMove(event) {
+            if (lockedPoint) {
+                positionTooltip(event, lockedPoint);
+                return;
+            }
+            const mouse = getCanvasMousePosition(event);
+            hoveredPoint = findNearestHoverPoint(mouse);
+            drawTrendChart();
+            positionTooltip(event, hoveredPoint);
+        }
+
+        function handleChartClick(event) {
+            const mouse = getCanvasMousePosition(event);
+            const point = findNearestHoverPoint(mouse);
+            if (!point) {
+                clearLockedPoint();
+                return;
+            }
+            lockedPoint = point;
+            hoveredPoint = point;
+            drawTrendChart();
+            positionTooltip(event, point);
+            renderLockedPoint();
+        }
+
+        function clearLockedPoint() {
+            lockedPoint = null;
+            hoveredPoint = null;
+            document.getElementById("chartTooltip").classList.remove("show");
+            renderLockedPoint();
+            drawTrendChart();
+        }
+
+        function renderLockedPoint() {
+            const panel = document.getElementById("lockedPointPanel");
+            const clearButton = document.getElementById("clearLockButton");
+            const title = document.getElementById("lockedPointTitle");
+            const meta = document.getElementById("lockedPointMeta");
+            const grid = document.getElementById("lockedFeatureGrid");
+            grid.innerHTML = "";
+
+            if (!lockedPoint) {
+                panel.className = "lock-panel";
+                panel.hidden = true;
+                clearButton.hidden = true;
+                return;
+            }
+
+            const point = lockedPoint.raw || {};
+            panel.className = "lock-panel active";
+            panel.hidden = false;
+            clearButton.hidden = false;
+            title.innerText = `已锁定窗口 ${lockedPoint.index + 1}，${getMetricLabel()}=${formatNumber(lockedPoint.value)}`;
+            meta.innerText = `${point.timestamp || "--"} / ${getPointStatus(point)}`;
+            featureFields.forEach(field => {
+                const div = document.createElement("div");
+                div.className = "lock-feature";
+                div.innerHTML = `<div class="name">${field}</div><div class="value">${formatNumber(point[field])}</div>`;
+                grid.appendChild(div);
+            });
+        }
+
+        function renderMetricButtons() {
+            const wrap = document.getElementById("metricButtons");
+            wrap.innerHTML = "";
+            metricOptions.forEach(item => {
+                const btn = document.createElement("button");
+                btn.className = "metric-button" + (item.key === selectedMetric ? " active" : "");
+                btn.innerText = item.label;
+                btn.onclick = () => {
+                    selectedMetric = item.key;
+                    renderMetricButtons();
+                    resizeTrendCanvas();
+                    drawTrendChart();
+                    renderLockedPoint();
+                };
+                wrap.appendChild(btn);
+            });
+        }
+
+        function renderLimitButtons() {
+            const wrap = document.getElementById("limitButtons");
+            wrap.innerHTML = "";
+            limitOptions.forEach(limit => {
+                const btn = document.createElement("button");
+                btn.className = "limit-button" + (limit === selectedWindowLimit ? " active" : "");
+                btn.innerText = limit + " 窗口";
+                btn.onclick = () => {
+                    selectedWindowLimit = limit;
+                    document.getElementById("windowHint").innerText = `每个点代表一个 512 点窗口的统计特征。当前显示最近 ${limit} 个窗口。`;
+                    renderLimitButtons();
+                    resizeTrendCanvas();
+                    fetchRealtimeFeatures();
+                };
+                wrap.appendChild(btn);
+            });
+        }
+
+        async function fetchRealtimeFeatures() {
+            if (realtimePaused) return;
+            try {
+                const response = await fetch(`/realtime/features?limit=${selectedWindowLimit}`);
+                const res = await response.json();
+                if (!res.success) return;
+                realtimePoints = res.points || [];
+                document.getElementById("chartSource").innerText = "数据源：" + (res.source === "predict" ? "诊断日志" : res.source === "collect" ? "采集数据" : "暂无");
+                document.getElementById("summaryTime").innerText = realtimePoints.at(-1)?.timestamp || "--";
+                updateSummaryFromLatestPoint();
+                drawTrendChart();
+                renderLockedPoint();
+            } catch (error) {
+                document.getElementById("chartStatus").innerText = "刷新异常";
+            }
+        }
+
+        function toggleRealtime() {
+            realtimePaused = !realtimePaused;
+            document.getElementById("pauseButton").innerText = realtimePaused ? "继续刷新" : "暂停刷新";
+            document.getElementById("chartStatus").innerText = realtimePaused ? "已暂停" : "实时更新中";
+            if (!realtimePaused) fetchRealtimeFeatures();
+        }
+
+        function updateSummaryFromLatestPoint() {
+            const latest = realtimePoints.at(-1);
+            if (!latest) return;
+            document.getElementById("summaryRms").innerText = formatNumber(latest.rms);
+            document.getElementById("summaryKurtosis").innerText = formatNumber(latest.kurtosis);
+            renderFeatureValues(latest);
+        }
+
+        function getMetricValues(metric) {
+            return realtimePoints
+                .map(point => Number(point[metric]))
+                .filter(value => Number.isFinite(value));
+        }
+
+        function updateChartStats(values) {
+            if (values.length === 0) {
+                document.getElementById("chartCurrent").innerText = "--";
+                document.getElementById("chartMax").innerText = "--";
+                document.getElementById("chartMin").innerText = "--";
+                document.getElementById("chartAvg").innerText = "--";
+                return;
+            }
+            const latest = values.at(-1);
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            const avg = values.reduce((sum, value) => sum + value, 0) / values.length;
+            document.getElementById("chartCurrent").innerText = formatNumber(latest);
+            document.getElementById("chartMax").innerText = formatNumber(max);
+            document.getElementById("chartMin").innerText = formatNumber(min);
+            document.getElementById("chartAvg").innerText = formatNumber(avg);
+        }
+
+        function drawTrendChart() {
+            const canvas = document.getElementById("trendCanvas");
+            const ctx = canvas.getContext("2d");
+            const size = resizeTrendCanvas();
+            const width = size.width;
+            const height = size.height;
+            const ratio = size.ratio;
+            const padding = { left: 58, right: 24, top: 26, bottom: 40 };
+            hoverPoints = [];
+
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "#fbfdff";
+            ctx.fillRect(0, 0, width, height);
+
+            const values = getMetricValues(selectedMetric);
+            updateChartStats(values);
+
+            ctx.strokeStyle = "#dbe3ee";
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padding.top + (height - padding.top - padding.bottom) * i / 4;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+            }
+
+            const metricLabel = metricOptions.find(item => item.key === selectedMetric)?.label || selectedMetric;
+            ctx.fillStyle = "#64748b";
+            ctx.font = "18px Microsoft YaHei";
+            ctx.fillText(metricLabel, padding.left, 20);
+
+            if (realtimePoints.length === 0 || values.length === 0) {
+                lockedPoint = null;
+                hoveredPoint = null;
+                renderLockedPoint();
+                ctx.fillStyle = "#64748b";
+                ctx.font = "24px Microsoft YaHei";
+                ctx.textAlign = "center";
+                ctx.fillText("暂无实时数据", width / 2, height / 2);
+                ctx.textAlign = "left";
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                return;
+            }
+
+            let min = Math.min(...values);
+            let max = Math.max(...values);
+            const avg = values.reduce((sum, value) => sum + value, 0) / values.length;
+            const variance = values.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / values.length;
+            const std = Math.sqrt(variance);
+            const bandTop = avg + std;
+            const bandBottom = avg - std;
+            min = Math.min(min, bandBottom);
+            max = Math.max(max, bandTop);
+            if (Math.abs(max - min) < 1e-9) {
+                min -= 1;
+                max += 1;
+            }
+            const range = max - min;
+            const plotW = width - padding.left - padding.right;
+            const plotH = height - padding.top - padding.bottom;
+
+            function xAt(index) {
+                if (realtimePoints.length === 1) return padding.left + plotW;
+                return padding.left + plotW * index / (realtimePoints.length - 1);
+            }
+
+            function yAt(value) {
+                return padding.top + plotH - ((value - min) / range) * plotH;
+            }
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "13px Microsoft YaHei";
+            ctx.textAlign = "right";
+            for (let i = 0; i <= 4; i++) {
+                const value = max - range * i / 4;
+                const y = padding.top + plotH * i / 4 + 4;
+                ctx.fillText(value.toFixed(3), padding.left - 8, y);
+            }
+
+            const linePoints = [];
+            realtimePoints.forEach((point, index) => {
+                const value = Number(point[selectedMetric]);
+                if (!Number.isFinite(value)) return;
+                linePoints.push({
+                    x: xAt(index),
+                    y: yAt(value),
+                    value,
+                    raw: point,
+                    index,
+                    isAnomaly: std > 1e-9 && value > avg + 2 * std,
+                });
+            });
+            hoverPoints = linePoints;
+
+            const bandTopY = yAt(bandTop);
+            const bandBottomY = yAt(bandBottom);
+            ctx.fillStyle = "rgba(147, 197, 253, 0.16)";
+            ctx.fillRect(
+                padding.left,
+                Math.min(bandTopY, bandBottomY),
+                plotW,
+                Math.abs(bandBottomY - bandTopY)
+            );
+
+            if (linePoints.length > 0) {
+                const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+                gradient.addColorStop(0, "rgba(37, 99, 235, 0.20)");
+                gradient.addColorStop(1, "rgba(37, 99, 235, 0.02)");
+
+                ctx.beginPath();
+                ctx.moveTo(linePoints[0].x, height - padding.bottom);
+                linePoints.forEach(point => ctx.lineTo(point.x, point.y));
+                ctx.lineTo(linePoints.at(-1).x, height - padding.bottom);
+                ctx.closePath();
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                ctx.strokeStyle = "#2563eb";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                linePoints.forEach((point, index) => {
+                    if (index === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                });
+                ctx.stroke();
+            }
+
+            linePoints
+                .filter(point => point.isAnomaly)
+                .forEach(point => {
+                    ctx.strokeStyle = "#dc2626";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+
+            const avgY = yAt(avg);
+            ctx.strokeStyle = "#94a3b8";
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(padding.left, avgY);
+            ctx.lineTo(width - padding.right, avgY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawChartLegend(ctx, { avg, width, padding });
+
+            const latest = linePoints.at(-1);
+            if (latest) {
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.arc(latest.x, latest.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                const labelOnLeft = latest.x > width - padding.right - 130;
+                const labelX = labelOnLeft ? latest.x - 12 : latest.x + 12;
+                const labelY = latest.y < padding.top + 24 ? latest.y + 22 : latest.y - 12;
+                drawSafeLabel(ctx, "最新值 " + latest.value.toFixed(4), labelX, labelY, {
+                    align: labelOnLeft ? "right" : "left",
+                    bounds: {
+                        left: padding.left,
+                        top: padding.top,
+                        right: width - padding.right,
+                        bottom: height - padding.bottom - 4,
+                    },
+                    fillStyle: "#102033",
+                    font: "13px Microsoft YaHei",
+                });
+            }
+
+            let activePoint = null;
+            if (lockedPoint) {
+                activePoint = linePoints.find(point => point.index === lockedPoint.index) || null;
+                if (activePoint) lockedPoint = activePoint;
+            } else if (hoveredPoint) {
+                activePoint = linePoints.find(point => point.index === hoveredPoint.index) || null;
+                if (activePoint) hoveredPoint = activePoint;
+            }
+
+            if (activePoint) {
+                ctx.strokeStyle = "rgba(15, 23, 42, 0.38)";
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(activePoint.x, padding.top);
+                ctx.lineTo(activePoint.x, height - padding.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = lockedPoint ? "#f59e0b" : "#2563eb";
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(activePoint.x, activePoint.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "left";
+            ctx.fillText(`最近 ${realtimePoints.length} / ${selectedWindowLimit} 个窗口`, padding.left, height - 12);
+            ctx.textAlign = "right";
+            ctx.fillText(realtimePoints.at(-1)?.timestamp || "", width - padding.right, height - 12);
+            ctx.textAlign = "left";
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+
+        function parseInputJson() {
+            try {
+                return JSON.parse(document.getElementById("jsonInput").value);
+            } catch (e) {
+                alert("JSON 格式错误，请检查输入。");
+                return null;
+            }
+        }
+
+        async function sendPredict() {
+            const data = parseInputJson();
+            if (!data) return;
+
+            const response = await fetch("/predict", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            });
+            if (response.status === 204) {
+                await fetchLatestResult();
+                fetchRealtimeFeatures();
+                fetchHardwareStatus();
+                fetchAlertEvents();
+                return;
+            }
+            const res = await response.json();
+
+            if ("state" in res && !res.result) {
+                await fetchLatestResult();
+                fetchRealtimeFeatures();
+                fetchHardwareStatus();
+                fetchAlertEvents();
+                return;
+            }
+
+            if (!res.success) {
+                alert("诊断失败：" + res.error);
+                return;
+            }
+
+            renderResult(res.result);
+            fetchRealtimeFeatures();
+            fetchHardwareStatus();
+            fetchAlertEvents();
+        }
+
+        function makeResultKey(result) {
+            return [
+                result.timestamp || "",
+                result.device_type || "",
+                result.fault || "",
+                result.confidence ?? ""
+            ].join("|");
+        }
+
+        function makePendingKey(result) {
+            const progress = result.sequence_progress || {};
+            return [
+                result.timestamp || "",
+                result.device_type || "",
+                progress.batch_id || "",
+                progress.sequence_index || progress.received || ""
+            ].join("|");
+        }
+
+        async function fetchLatestResult() {
+            try {
+                const response = await fetch("/latest");
+                if (response.status === 404) return;
+
+                const res = await response.json();
+                if (!res.success || !res.result) return;
+
+                if (res.confirmed_result) {
+                    const confirmedKey = makeResultKey(res.confirmed_result);
+                    if (confirmedKey && confirmedKey !== latestResultKey) {
+                        renderResult(res.confirmed_result);
+                    }
+                }
+
+                if (res.result.pending) {
+                    const pendingKey = makePendingKey(res.result);
+                    if (pendingKey && pendingKey !== latestPendingKey) {
+                        renderResult(res.result);
+                    }
+                    return;
+                }
+
+                const newKey = makeResultKey(res.result);
+                if (newKey && newKey !== latestResultKey) {
+                    renderResult(res.result);
+                }
+            } catch (error) {
+                // 页面保持当前结果即可，避免网络抖动影响展示。
+            }
+        }
+
+        async function fetchHardwareStatus() {
+            try {
+                const response = await fetch("/hardware/status");
+                const res = await response.json();
+                if (!res.success) return;
+                renderHardwareStatus(res);
+            } catch (error) {
+                renderHardwareStatus({ online_state: "offline", online_text: "离线" });
+            }
+        }
+
+        function renderHardwareStatus(status) {
+            const card = document.getElementById("summaryHardwareCard");
+            const value = document.getElementById("summaryHardware");
+            const detail = document.getElementById("summaryHardwareDetail");
+            card.className = "summary-card";
+
+            if (status.online_state === "online") {
+                card.classList.add("normal");
+            } else if (status.online_state === "delayed") {
+                card.classList.add("warning");
+            } else if (status.online_state === "offline") {
+                card.classList.add("fault");
+            }
+
+            value.innerText = status.online_text || "未连接";
+
+            const seconds = Number(status.seconds_since_last_upload);
+            const secondsText = formatRelativeDuration(seconds);
+            const sourceText = status.source ? ` / ${status.source}` : "";
+            detail.innerText = secondsText + sourceText;
+
+            if (status.last_upload_time) {
+                document.getElementById("summaryTime").innerText = status.last_upload_time;
+            }
+            if (status.device_name) {
+                document.getElementById("summaryDevice").innerText = status.device_name;
+            }
+
+            const chartStatus = document.getElementById("chartStatus");
+            if (!realtimePaused) {
+                chartStatus.innerText = "硬件通信：" + (status.online_text || "未连接");
+            }
+        }
+
+        async function fetchAlertEvents() {
+            try {
+                const response = await fetch("/alert/events");
+                const res = await response.json();
+                if (!res.success) return;
+                renderAlertEvents(res.events || []);
+            } catch (error) {
+                renderAlertEvents([]);
+            }
+        }
+
+    function renderAlertEvents(events) {
+        const body = document.getElementById("alertEventsBody");
+        const previousScrollTop = body.scrollTop;
+        const viewingNewest = previousScrollTop <= 4;
+        body.innerHTML = "";
+
+        if (!events.length) {
+            body.innerHTML = '<div class="empty-timeline">暂无系统事件</div>';
+            return;
+        }
+
+        events.slice(0, 10).forEach(event => {
+            const item = document.createElement("div");
+            const fault = event.fault || "--";
+            let levelClass = event.category || "";
+                if (event.category === "diagnosis") {
+                    levelClass = fault.includes("严重") ? "severe" : fault.includes("轻微") ? "mild" : "";
+                }
+                const dingtalkOptional = ["hardware_connected", "mild_recovered"].includes(event.event_type);
+                const dingtalkText = event.dingtalk_sent ? "已推送" : dingtalkOptional ? "无需推送" : "未推送";
+                const llmExpected = event.category === "diagnosis";
+                const llmText = event.llm_called ? "已调用" : llmExpected ? "未调用" : "不参与";
+                item.className = "timeline-item " + levelClass;
+                item.innerHTML = `
+                    <span class="timeline-dot"></span>
+                    <div class="timeline-main">
+                        <span>${event.title || fault}</span>
+                        <span>${formatTimeOnly(event.timestamp)}</span>
+                    </div>
+                    <div class="timeline-sub">${event.device_name || "--"} / ${event.reason || event.event_type || "--"}</div>
+                    <div class="timeline-badges">
+                        <span class="mini-badge ${event.dingtalk_sent ? "ok" : dingtalkOptional ? "" : "warn"}">钉钉${dingtalkText}</span>
+                        <span class="mini-badge ${event.llm_called ? "ok" : llmExpected ? "warn" : ""}">大模型${llmText}</span>
+                    </div>
+            `;
+            body.appendChild(item);
+        });
+
+        if (!viewingNewest) {
+            body.scrollTop = previousScrollTop;
+        }
+    }
+
+        function renderResult(result) {
+            if (result.pending) {
+                const progress = result.sequence_progress || {};
+                const received = progress.received || progress.sequence_index || 0;
+                const required = progress.required || 10;
+                latestPendingKey = makePendingKey(result);
+                const progressText = `当前采样：${received}/${required}`;
+                const progressEl = document.getElementById("sequenceProgress");
+
+                document.getElementById("summaryDevice").innerText = result.device_name || "--";
+                document.getElementById("summaryRms").innerText = formatNumber(result.features?.rms);
+                document.getElementById("summaryKurtosis").innerText = formatNumber(result.features?.kurtosis);
+                document.getElementById("summaryTime").innerText = result.timestamp || "--";
+                renderFeatureValues(result.features);
+
+                if (lastConfirmedResult) {
+                    progressEl.innerText = `${progressText}，沿用上次诊断`;
+                    return;
+                }
+
+                const faultName = document.getElementById("faultName");
+                const diagnosisCard = document.getElementById("diagnosisCard");
+                const summaryStateCard = document.getElementById("summaryStateCard");
+                document.getElementById("reportEmpty").hidden = false;
+                document.getElementById("reportContent").hidden = true;
+
+                faultName.innerText = `等待数据 ${received}/${required}`;
+                faultName.className = "status warning-text";
+                diagnosisCard.className = "card warning";
+                summaryStateCard.className = "summary-card warning";
+
+                document.getElementById("summaryState").innerText = `等待 ${received}/${required}`;
+                document.getElementById("deviceType").innerText = "设备类型：" + (result.device_name || "--");
+                document.getElementById("confidence").innerText = "置信度：--";
+                document.getElementById("risk").innerText = "风险等级：等待满10条";
+                document.getElementById("state").innerText = "状态：等待数据";
+                document.getElementById("action").innerText = "处理等级：继续采样";
+                document.getElementById("dingtalk").innerText = "钉钉告警：未触发";
+                document.getElementById("alertEvent").innerText = "本次告警：未触发";
+                document.getElementById("llmStatus").innerText = "大模型：未调用";
+                document.getElementById("alertReason").innerText = "触发原因：等待满10条后判断";
+                progressEl.innerText = `${progressText}，等待首次诊断`;
+                document.getElementById("top3").innerHTML = "--";
+                return;
+            }
+
+            const report = result.expert_report;
+            const faultName = document.getElementById("faultName");
+            const diagnosisCard = document.getElementById("diagnosisCard");
+            const summaryStateCard = document.getElementById("summaryStateCard");
+            document.getElementById("reportEmpty").hidden = true;
+            document.getElementById("reportContent").hidden = false;
+            lastConfirmedResult = result;
+            latestResultKey = makeResultKey(result);
+            latestPendingKey = "";
+
+            faultName.innerText = result.fault;
+            faultName.className = "status";
+            diagnosisCard.className = "card";
+            summaryStateCard.className = "summary-card";
+
+            if (report.state === 0) {
+                faultName.classList.add("normal-text");
+                diagnosisCard.classList.add("normal");
+                summaryStateCard.classList.add("normal");
+            } else if (report.state === 1) {
+                faultName.classList.add("warning-text");
+                diagnosisCard.classList.add("warning");
+                summaryStateCard.classList.add("warning");
+            } else {
+                faultName.classList.add("fault-text");
+                diagnosisCard.classList.add("fault");
+                summaryStateCard.classList.add("fault");
+            }
+
+            document.getElementById("summaryState").innerText = result.fault;
+            document.getElementById("summaryDevice").innerText = result.device_name || "--";
+            document.getElementById("summaryRms").innerText = formatNumber(result.features.rms);
+            document.getElementById("summaryKurtosis").innerText = formatNumber(result.features.kurtosis);
+            document.getElementById("summaryTime").innerText = result.timestamp || "--";
+
+            document.getElementById("deviceType").innerText = "设备类型：" + (result.device_name || "--");
+            document.getElementById("confidence").innerText = "置信度：" + (result.confidence * 100).toFixed(1) + "%";
+            document.getElementById("risk").innerText = "风险等级：" + report.risk_level;
+            document.getElementById("state").innerText = "状态：" + report.state_text;
+            document.getElementById("action").innerText = "处理等级：" + report.action_level;
+            document.getElementById("dingtalk").innerText = "钉钉告警：" + (result.dingtalk_alert?.sent ? "已发送" : result.dingtalk_alert?.reason || "未触发");
+            const alertEvent = result.alert_event || {};
+            document.getElementById("alertEvent").innerText = "本次告警：" + (alertEvent.triggered ? "已触发" : "未触发");
+            document.getElementById("llmStatus").innerText = "大模型：" + (alertEvent.llm_called ? "已调用" : alertEvent.llm_requested ? "已请求/兜底" : "未调用");
+            document.getElementById("alertReason").innerText = "触发原因：" + (alertEvent.reason || "--");
+            document.getElementById("sequenceProgress").innerText = "当前采样：本轮已完成 10/10";
+            document.getElementById("reportSource").innerText = report.report_source;
+            document.getElementById("diagnosis").innerText = report.diagnosis;
+            document.getElementById("featureExplanation").innerText = report.feature_explanation;
+            document.getElementById("trendAnalysis").innerText = report.trend_analysis || "--";
+            document.getElementById("confidenceExplanation").innerText = report.confidence_explanation;
+            document.getElementById("suggestion").innerText = report.suggestion;
+            document.getElementById("reviewAdvice").innerText = report.review_advice;
+
+            renderFeatureValues(result.features);
+
+            const top3Div = document.getElementById("top3");
+            top3Div.innerHTML = "";
+            (result.top3 || []).forEach(item => {
+                const row = document.createElement("div");
+                row.className = "prob-row";
+                row.innerHTML = `
+                    <div class="prob-label"><span>${item.fault}</span><span>${(item.probability * 100).toFixed(1)}%</span></div>
+                    <div class="prob-track"><div class="prob-fill" style="width:${Math.max(0, Math.min(100, item.probability * 100))}%"></div></div>
+                `;
+                top3Div.appendChild(row);
+            });
+        }
+
+        function initChartInteractions() {
+            if (chartInteractionInitialized) return;
+            const canvas = document.getElementById("trendCanvas");
+            canvas.addEventListener("mousemove", handleChartMouseMove);
+            canvas.addEventListener("mouseleave", hideChartTooltip);
+            canvas.addEventListener("click", handleChartClick);
+            window.addEventListener("resize", () => {
+                resizeTrendCanvas();
+                drawTrendChart();
+                renderLockedPoint();
+            });
+            chartInteractionInitialized = true;
+        }
+
+        initDisplayMode();
+        initChartInteractions();
+        renderMetricButtons();
+        renderLimitButtons();
+        renderFeatureValues();
+        renderLockedPoint();
+        resizeTrendCanvas();
+        fetchDeviceType();
+        fetchRealtimeFeatures();
+        fetchLatestResult();
+        fetchHardwareStatus();
+        fetchAlertEvents();
+        setInterval(fetchRealtimeFeatures, 3000);
+        setInterval(fetchLatestResult, 3000);
+        setInterval(fetchHardwareStatus, 3000);
+        setInterval(fetchAlertEvents, 3000);
+    </script>
+</body>
+</html>

@@ -3,18 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>硬件实测 9 分类振动诊断系统</title>
+    <title>硬件数据采集</title>
     <style>
         :root {
             --ink: #102033;
             --muted: #64748b;
-            --line: #dbe3ee;
             --panel: #ffffff;
             --bg: #f5f7fb;
             --blue: #2563eb;
-            --green: #16a34a;
-            --yellow: #ca8a04;
-            --red: #dc2626;
+            --line: #dbe3ee;
         }
 
         * { box-sizing: border-box; }
@@ -29,12 +26,19 @@
         .header {
             background: #152238;
             color: white;
-            padding: 24px 48px;
+            padding: 18px 42px;
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            align-items: flex-start;
         }
 
         .header h1 {
             margin: 0;
-            font-size: 30px;
+            font-size: 28px;
             letter-spacing: 0;
         }
 
@@ -43,9 +47,30 @@
             color: #cbd5e1;
         }
 
+        .nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav a {
+            display: inline-block;
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 8px;
+            padding: 8px 14px;
+            white-space: nowrap;
+        }
+
+        .nav a.active {
+            background: white;
+            color: #152238;
+        }
+
         .container {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
             gap: 24px;
             padding: 24px 48px;
         }
@@ -59,7 +84,6 @@
 
         .card h2 {
             margin: 0 0 16px;
-            color: var(--ink);
             font-size: 24px;
         }
 
@@ -69,22 +93,12 @@
             margin: 0 0 14px;
         }
 
-        textarea,
         input {
             width: 100%;
             font-size: 14px;
             padding: 12px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
-            font-family: Consolas, "Microsoft YaHei", monospace;
-        }
-
-        textarea {
-            min-height: 210px;
-            resize: vertical;
-        }
-
-        input {
             font-family: "Microsoft YaHei", Arial, sans-serif;
         }
 
@@ -100,9 +114,7 @@
         }
 
         button:hover { background: #1d4ed8; }
-
         button.secondary { background: #475569; }
-
         button.secondary:hover { background: #334155; }
 
         .label-grid {
@@ -127,16 +139,6 @@
             font-weight: 700;
         }
 
-        .status {
-            font-size: 32px;
-            font-weight: bold;
-            margin: 12px 0;
-        }
-
-        .normal { color: var(--green); }
-        .warning { color: var(--yellow); }
-        .fault { color: var(--red); }
-
         .tag {
             display: inline-block;
             padding: 6px 12px;
@@ -146,14 +148,12 @@
             margin-bottom: 8px;
         }
 
-        .feature-grid,
         .count-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
         }
 
-        .feature,
         .count-item {
             background: #f1f5f9;
             padding: 12px;
@@ -176,7 +176,7 @@
         .progress {
             width: 100%;
             height: 8px;
-            background: #dbe3ee;
+            background: var(--line);
             border-radius: 999px;
             overflow: hidden;
             margin-top: 8px;
@@ -188,12 +188,15 @@
             width: 0%;
         }
 
-        .report p {
-            line-height: 1.8;
-            color: #334155;
+        .full {
+            grid-column: 1 / 3;
         }
 
-        .full { grid-column: 1 / 3; }
+        code {
+            background: #eef2f7;
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
 
         @media (max-width: 980px) {
             .container {
@@ -203,22 +206,31 @@
 
             .full { grid-column: auto; }
             .label-grid,
-            .feature-grid,
             .count-grid { grid-template-columns: 1fr; }
             .header { padding: 20px; }
+            .header-row { display: block; }
+            .nav { margin-top: 14px; }
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>硬件实测 9 分类振动诊断系统</h1>
-        <p>100Hz + 512 点窗口 + 9 个时域特征采集 + 云端机器学习诊断 + 规则兜底 + 大模型增强 + 钉钉告警</p>
+        <div class="header-row">
+            <div>
+        <h1>硬件数据采集</h1>
+        <p>用于采集 9 分类训练数据。硬件 POST 到 /collect，网页负责选择当前标签。</p>
+            </div>
+            <div class="nav">
+            <a class="active" href="/">采集页面</a>
+            <a href="/diagnosis">判断页面</a>
+            </div>
+        </div>
     </div>
 
     <div class="container">
         <div class="card">
-            <h2>数据采集控制</h2>
-            <p class="hint">先选择当前硬件状态，再让硬件 POST 到 <strong>/collect</strong>。后端会自动给样本打上当前标签并保存到 CSV。</p>
+            <h2>采集控制</h2>
+            <p class="hint">先选择当前真实状态，再让硬件持续发送 9 个特征。后端会自动把样本保存到 CSV。</p>
             <div class="label-grid" id="labelGrid"></div>
             <input id="batchNote" placeholder="本批备注，例如：松动轻微第1批、重新上电后采集">
             <button onclick="startCollection()">开始/切换采集</button>
@@ -230,61 +242,17 @@
         </div>
 
         <div class="card">
-            <h2>采集进度</h2>
-            <p class="hint">目标：每类 {{ target_samples }} 条，总计 {{ total_target }} 条。</p>
-            <div class="count-grid" id="countGrid"></div>
-        </div>
-
-        <div class="card">
-            <h2>手动诊断测试</h2>
-            <p class="hint">模型训练完成后，硬件或页面向 <strong>/predict</strong> 发送同样 9 个特征即可得到诊断结果。</p>
-            <textarea id="jsonInput">{
-  "max": 0.1200,
-  "min": -0.1000,
-  "mean": 0.0100,
-  "sd": 0.0300,
-  "rms": 0.0400,
-  "skewness": 0.1500,
-  "kurtosis": 3.2000,
-  "crest": 2.8000,
-  "form": 1.4000
-}</textarea>
-            <button onclick="sendPredict()">开始诊断</button>
-            <button class="secondary" onclick="sendCollectSample()">把上面这条保存为采集样本</button>
-        </div>
-
-        <div class="card">
-            <h2>智能诊断结果</h2>
-            <div id="faultName" class="status">等待诊断</div>
-            <p>
-                <span class="tag" id="confidence">置信度：--</span>
-                <span class="tag" id="risk">风险等级：--</span>
-            </p>
-            <p>
-                <span class="tag" id="state">状态：--</span>
-                <span class="tag" id="action">处理等级：--</span>
-            </p>
-            <p><span class="tag" id="dingtalk">钉钉告警：--</span></p>
-        </div>
-
-        <div class="card">
-            <h2>实时特征值</h2>
-            <div class="feature-grid" id="featureGrid"></div>
-        </div>
-
-        <div class="card report">
-            <h2>专家诊断报告</h2>
-            <p><strong>故障解释：</strong><span id="diagnosis">--</span></p>
-            <p><strong>特征解释：</strong><span id="featureExplanation">--</span></p>
-            <p><strong>置信度说明：</strong><span id="confidenceExplanation">--</span></p>
-            <p><strong>维护建议：</strong><span id="suggestion">--</span></p>
-            <p><strong>复核建议：</strong><span id="reviewAdvice">--</span></p>
-            <p><strong>报告来源：</strong><span id="reportSource">--</span></p>
+            <h2>硬件发送说明</h2>
+            <p class="hint">硬件当前阶段只需要发送到采集接口，不需要传标签。</p>
+            <p><span class="tag">接口：POST /collect</span></p>
+            <p><span class="tag">窗口：512 点</span><span class="tag">采样：100Hz</span></p>
+            <p class="hint">必须包含：<code>max</code>、<code>min</code>、<code>mean</code>、<code>sd</code>、<code>rms</code>、<code>skewness</code>、<code>kurtosis</code>、<code>crest</code>、<code>form</code></p>
         </div>
 
         <div class="card full">
-            <h2>Top3 分类概率</h2>
-            <div id="top3">--</div>
+            <h2>采集进度</h2>
+            <p class="hint">目标：每类 {{ target_samples }} 条，总计 {{ total_target }} 条。</p>
+            <div class="count-grid" id="countGrid"></div>
         </div>
     </div>
 
@@ -354,89 +322,6 @@
         async function stopCollection() {
             await fetch("/collect/stop", {method: "POST"});
             await refreshStatus();
-        }
-
-        function parseInputJson() {
-            try {
-                return JSON.parse(document.getElementById("jsonInput").value);
-            } catch (e) {
-                alert("JSON 格式错误，请检查输入。");
-                return null;
-            }
-        }
-
-        async function sendCollectSample() {
-            const data = parseInputJson();
-            if (!data) return;
-            const response = await fetch("/collect", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(data)
-            });
-            const res = await response.json();
-            if (!res.success) {
-                alert("保存失败：" + res.error);
-                return;
-            }
-            await refreshStatus();
-        }
-
-        async function sendPredict() {
-            const data = parseInputJson();
-            if (!data) return;
-
-            const response = await fetch("/predict", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(data)
-            });
-            const res = await response.json();
-
-            if (!res.success) {
-                alert("诊断失败：" + res.error);
-                return;
-            }
-
-            renderResult(res.result);
-        }
-
-        function renderResult(result) {
-            const report = result.expert_report;
-            const faultName = document.getElementById("faultName");
-            faultName.innerText = result.fault;
-            faultName.className = "status";
-            if (report.state === 0) faultName.classList.add("normal");
-            else if (report.state === 1) faultName.classList.add("warning");
-            else faultName.classList.add("fault");
-
-            document.getElementById("confidence").innerText = "置信度：" + (result.confidence * 100).toFixed(1) + "%";
-            document.getElementById("risk").innerText = "风险等级：" + report.risk_level;
-            document.getElementById("state").innerText = "状态：" + report.state_text;
-            document.getElementById("action").innerText = "处理等级：" + report.action_level;
-            document.getElementById("dingtalk").innerText = "钉钉告警：" + (result.dingtalk_alert?.sent ? "已发送" : result.dingtalk_alert?.reason || "未触发");
-            document.getElementById("reportSource").innerText = report.report_source;
-            document.getElementById("diagnosis").innerText = report.diagnosis;
-            document.getElementById("featureExplanation").innerText = report.feature_explanation;
-            document.getElementById("confidenceExplanation").innerText = report.confidence_explanation;
-            document.getElementById("suggestion").innerText = report.suggestion;
-            document.getElementById("reviewAdvice").innerText = report.review_advice;
-
-            const featureGrid = document.getElementById("featureGrid");
-            featureGrid.innerHTML = "";
-            Object.entries(result.features).forEach(([key, value]) => {
-                const div = document.createElement("div");
-                div.className = "feature";
-                div.innerHTML = `<div class="name">${key}</div><div class="value">${Number(value).toFixed(4)}</div>`;
-                featureGrid.appendChild(div);
-            });
-
-            const top3Div = document.getElementById("top3");
-            top3Div.innerHTML = "";
-            result.top3.forEach(item => {
-                const p = document.createElement("p");
-                p.innerText = item.fault + "：" + (item.probability * 100).toFixed(1) + "%";
-                top3Div.appendChild(p);
-            });
         }
 
         renderLabelButtons();
