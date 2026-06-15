@@ -36,6 +36,7 @@ from hardware_service import (
     get_hardware_status,
     get_selected_device_info,
     get_selected_device_type,
+    process_device_mode_update,
     set_selected_device_type,
     stop_collection_communication_monitoring,
     update_hardware_upload,
@@ -52,6 +53,17 @@ from model_service import (
     validate_features,
 )
 from utils import now_compact, now_text, slugify_label
+
+
+ZERO_SIGNAL_FEATURE_COLS = ("max", "min", "mean", "sd", "rms")
+ZERO_SIGNAL_EPS = 1e-9
+
+
+def is_zero_feature_upload(features):
+    return all(
+        abs(float(features.get(col, 0.0))) <= ZERO_SIGNAL_EPS
+        for col in ZERO_SIGNAL_FEATURE_COLS
+    )
 
 
 def register_routes(app):
@@ -157,7 +169,7 @@ def register_routes(app):
                 "device_name": device_info["name"],
                 "device_focus": device_info["focus"],
                 "changed": changed,
-                "sequence_reset": changed,
+                "sequence_reset": False,
             }
         )
 
@@ -290,8 +302,17 @@ def register_routes(app):
     def predict():
         try:
             data = request.get_json()
-            device_type = get_selected_device_type()
             features = validate_features(data, FEATURE_COLS)
+            if is_zero_feature_upload(features):
+                print(
+                    "[hardware-response]",
+                    f"ip={request.remote_addr}",
+                    "state=-1",
+                    "ignored=zero_features",
+                )
+                return jsonify({"state": -1})
+            process_device_mode_update(data)
+            device_type = get_selected_device_type()
             update_hardware_upload("predict", data, monitor_enabled=True)
             result = predict_fault(features, device_type)
             if result.get("pending"):

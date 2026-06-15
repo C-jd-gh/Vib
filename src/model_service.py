@@ -191,6 +191,7 @@ def validate_features(data, feature_cols=None):
 
 
 PREDICT_SAMPLE_INDEX = 0
+PREDICTION_SEQUENCE_KEY = "__shared_prediction_sequence__"
 
 def build_model_feature_row(features):
     row = [0.0] * len(MODEL_FEATURE_COLS)
@@ -215,7 +216,7 @@ def build_model_feature_row(features):
 def append_prediction_sequence(features, device_type):
     with app_state.SEQUENCE_LOCK:
         state = app_state.PREDICTION_SEQUENCES.setdefault(
-            device_type,
+            PREDICTION_SEQUENCE_KEY,
             {
                 "windows": [],
                 "last_seen": None,
@@ -230,6 +231,8 @@ def append_prediction_sequence(features, device_type):
         ):
             state["windows"] = []
             state["batch_number"] += 1
+            state["batch_id"] = make_prediction_batch_id(device_type, state["batch_number"])
+        if not state["windows"]:
             state["batch_id"] = make_prediction_batch_id(device_type, state["batch_number"])
         state["last_seen"] = current_seen
         state["windows"].append(build_model_feature_row(features))
@@ -248,7 +251,7 @@ def append_prediction_sequence(features, device_type):
 
 def finalize_prediction_batch(device_type, batch_id):
     with app_state.SEQUENCE_LOCK:
-        state = app_state.PREDICTION_SEQUENCES.get(device_type)
+        state = app_state.PREDICTION_SEQUENCES.get(PREDICTION_SEQUENCE_KEY)
         if not state or state.get("batch_id") != batch_id:
             return
         state["windows"] = []

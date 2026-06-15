@@ -82,20 +82,6 @@
             margin-top: 8px;
         }
 
-        .device-button {
-            margin: 0;
-            padding: 5px 9px;
-            border-radius: 8px;
-            background: #e2e8f0;
-            color: #102033;
-            font-size: 13px;
-        }
-
-        .device-button.active {
-            background: var(--blue);
-            color: white;
-        }
-
         .summary-strip {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -715,7 +701,6 @@
         <div class="summary-card">
             <div class="label">设备类型</div>
             <div class="value" id="summaryDevice">--</div>
-            <div class="device-switch" id="deviceSwitch"></div>
         </div>
         <div class="summary-card" id="summaryHardwareCard">
             <div class="label">硬件通信</div>
@@ -882,8 +867,6 @@
         let latestResultKey = "";
         let latestPendingKey = "";
         let lastConfirmedResult = null;
-        let selectedDeviceType = "motor";
-        let availableDeviceTypes = {};
         let hoverPoints = [];
         let hoveredPoint = null;
         let lockedPoint = null;
@@ -922,51 +905,16 @@
             document.getElementById("top3").innerHTML = "--";
         }
 
-        function renderDeviceSwitch() {
-            const switchEl = document.getElementById("deviceSwitch");
-            switchEl.innerHTML = "";
-            Object.entries(availableDeviceTypes).forEach(([type, info]) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "device-button" + (type === selectedDeviceType ? " active" : "");
-                button.innerText = info.name || type;
-                button.onclick = () => setDeviceType(type);
-                switchEl.appendChild(button);
-            });
-        }
-
         async function fetchDeviceType() {
             try {
                 const response = await fetch("/device/type");
                 const res = await response.json();
                 if (!res.success) return;
-                selectedDeviceType = res.device_type || selectedDeviceType;
-                availableDeviceTypes = res.device_types || availableDeviceTypes;
                 document.getElementById("summaryDevice").innerText = res.device_name || "--";
                 document.getElementById("deviceType").innerText = "设备类型：" + (res.device_name || "--");
-                renderDeviceSwitch();
             } catch (error) {
                 // 设备类型选择失败时保持当前页面显示。
             }
-        }
-
-        async function setDeviceType(deviceType) {
-            if (deviceType === selectedDeviceType) return;
-            const response = await fetch("/device/type", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({device_type: deviceType})
-            });
-            const res = await response.json();
-            if (!res.success) {
-                alert("设备类型切换失败：" + (res.error || "未知错误"));
-                return;
-            }
-            selectedDeviceType = res.device_type;
-            resetDiagnosisForDevice(res.device_name);
-            renderDeviceSwitch();
-            fetchHardwareStatus();
-            fetchAlertEvents();
         }
 
         function renderFeatureValues(features = {}) {

@@ -35,11 +35,6 @@ def set_selected_device_type(device_type):
         app_state.DEVICE_MODE_STATE["candidate_type"] = None
         app_state.DEVICE_MODE_STATE["candidate_count"] = 0
 
-    with app_state.SEQUENCE_LOCK:
-        app_state.PREDICTION_SEQUENCES.clear()
-    app_state.LATEST_RESULT = None
-    app_state.LATEST_CONFIRMED_RESULT = None
-
     return previous_type, normalized_type, device_info, True
 
 def update_hardware_upload(source, data=None, monitor_enabled=False):
@@ -142,13 +137,14 @@ def process_device_mode_update(data):
     previous_type = None
     confirmed_type = None
     with app_state.HARDWARE_LOCK:
+        current_type = app_state.CURRENT_DEVICE_TYPE
         if app_state.DEVICE_MODE_STATE["confirmed_type"] is None:
-            app_state.DEVICE_MODE_STATE["confirmed_type"] = explicit_device_type
+            app_state.DEVICE_MODE_STATE["confirmed_type"] = current_type
             app_state.DEVICE_MODE_STATE["candidate_type"] = None
             app_state.DEVICE_MODE_STATE["candidate_count"] = 0
-            return None
 
-        if app_state.DEVICE_MODE_STATE["confirmed_type"] == explicit_device_type:
+        if current_type == explicit_device_type:
+            app_state.DEVICE_MODE_STATE["confirmed_type"] = explicit_device_type
             app_state.DEVICE_MODE_STATE["candidate_type"] = None
             app_state.DEVICE_MODE_STATE["candidate_count"] = 0
             return None
@@ -162,8 +158,11 @@ def process_device_mode_update(data):
         if app_state.DEVICE_MODE_STATE["candidate_count"] < MODE_CONFIRM_REQUIRED:
             return None
 
-        previous_type = app_state.DEVICE_MODE_STATE["confirmed_type"]
+        previous_type = current_type
         confirmed_type = explicit_device_type
+        app_state.CURRENT_DEVICE_TYPE = confirmed_type
+        app_state.LAST_HARDWARE_UPLOAD["device_type"] = confirmed_type
+        app_state.LAST_HARDWARE_UPLOAD["device_name"] = DEVICE_TYPES[confirmed_type]["name"]
         app_state.DEVICE_MODE_STATE["confirmed_type"] = confirmed_type
         app_state.DEVICE_MODE_STATE["candidate_type"] = None
         app_state.DEVICE_MODE_STATE["candidate_count"] = 0

@@ -247,7 +247,7 @@ def evaluate(loader):
 best_val_acc = 0
 patience = 25
 counter = 0
-EPOCHS = 120
+EPOCHS = 60
 
 print("\n开始训练终极版...")
 for epoch in range(1, EPOCHS + 1):

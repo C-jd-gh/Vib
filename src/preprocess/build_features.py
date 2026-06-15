@@ -9,7 +9,7 @@ import joblib
 # =========================================================
 # 数据路径
 # =========================================================
-DATA_PATH = r"C:\Users\28128\Desktop\vibration_project\data\hardware_9class_512_clean_drop_flat_severe_candidate.csv"
+DATA_PATH = r"C:\Users\28128\Desktop\vibration_project\data\hardware_9class_512.csv"
 
 SAVE_PATH = r"C:\Users\28128\Desktop\vibration_project\data\final_features.csv"
 
